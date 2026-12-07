@@ -1,0 +1,12 @@
+# 抓取当前一帧画面（JPEG 字节）
+# 无请求字段
+---
+# ok: 是否成功
+bool ok
+string message
+# format: 固定 jpeg
+string format
+# data: JPEG 二进制
+uint8[] data
+int32 width
+int32 height

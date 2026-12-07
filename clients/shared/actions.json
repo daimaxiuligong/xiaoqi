@@ -1,0 +1,28 @@
+{
+  "actions": [
+    {"id": "home", "label": "复位", "defaults": {"steps": 1, "speed": 700, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "walk", "label": "行走", "defaults": {"steps": 3, "speed": 1000, "direction": 1, "amount": 0, "arm_swing": 50}},
+    {"id": "turn", "label": "转向", "defaults": {"steps": 3, "speed": 1000, "direction": 1, "amount": 0, "arm_swing": 50}},
+    {"id": "jump", "label": "跳跃", "defaults": {"steps": 1, "speed": 1600, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "swing", "label": "摇摆", "defaults": {"steps": 3, "speed": 1000, "direction": 1, "amount": 30, "arm_swing": 0}},
+    {"id": "moonwalk", "label": "太空步", "defaults": {"steps": 3, "speed": 900, "direction": 1, "amount": 20, "arm_swing": 0}},
+    {"id": "bend", "label": "弯曲", "defaults": {"steps": 1, "speed": 1400, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "shake_leg", "label": "摇腿", "defaults": {"steps": 1, "speed": 1600, "direction": -1, "amount": 0, "arm_swing": 0}},
+    {"id": "updown", "label": "上下", "defaults": {"steps": 2, "speed": 1000, "direction": 1, "amount": 20, "arm_swing": 0}},
+    {"id": "sit", "label": "坐下", "defaults": {"steps": 1, "speed": 600, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "jitter", "label": "抖动", "defaults": {"steps": 4, "speed": 400, "direction": 1, "amount": 15, "arm_swing": 0}},
+    {"id": "flapping", "label": "拍打", "defaults": {"steps": 3, "speed": 900, "direction": 1, "amount": 20, "arm_swing": 0}},
+    {"id": "whirlwind_leg", "label": "旋风腿", "defaults": {"steps": 4, "speed": 300, "direction": 1, "amount": 30, "arm_swing": 0}},
+    {"id": "hand_wave", "label": "挥手", "defaults": {"steps": 1, "speed": 700, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "hands_up", "label": "举手", "defaults": {"steps": 1, "speed": 800, "direction": 0, "amount": 0, "arm_swing": 0}},
+    {"id": "hands_down", "label": "放手", "defaults": {"steps": 1, "speed": 800, "direction": 0, "amount": 0, "arm_swing": 0}},
+    {"id": "windmill", "label": "大风车", "defaults": {"steps": 8, "speed": 500, "direction": 1, "amount": 80, "arm_swing": 0}},
+    {"id": "takeoff", "label": "起飞", "defaults": {"steps": 5, "speed": 300, "direction": 1, "amount": 40, "arm_swing": 0}},
+    {"id": "fitness", "label": "健身", "defaults": {"steps": 5, "speed": 900, "direction": 1, "amount": 25, "arm_swing": 0}},
+    {"id": "greeting", "label": "打招呼", "defaults": {"steps": 3, "speed": 700, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "shy", "label": "害羞", "defaults": {"steps": 1, "speed": 700, "direction": 1, "amount": 0, "arm_swing": 0}},
+    {"id": "radio_calisthenics", "label": "广播操", "defaults": {"steps": 1, "speed": 800, "direction": 1, "amount": 20, "arm_swing": 0}},
+    {"id": "magic_circle", "label": "转圈", "defaults": {"steps": 1, "speed": 800, "direction": 1, "amount": 25, "arm_swing": 0}},
+    {"id": "showcase", "label": "展示", "defaults": {"steps": 1, "speed": 800, "direction": 1, "amount": 30, "arm_swing": 50}}
+  ]
+}

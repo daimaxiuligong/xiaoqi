@@ -1,0 +1,42 @@
+/**:
+  ros__parameters:
+    use_sim_time: false
+
+motion_node:
+  ros__parameters:
+    backend: stub
+    has_hands: false
+    # 板载 PWM：Pin7/32/36/33 → 常见 pwmchip0..3；若序号不同请改这里
+    pwm_chips: [0, 1, 2, 3]
+    pwm_channels: [0, 0, 0, 0]
+    pwm_period_ns: 20000000
+    trims: [0, 0, 0, 0, 0, 0]
+
+agent_node:
+  ros__parameters:
+    adapter_mode: stub
+    auto_demo: false
+    audio_input_device: default
+    audio_output_device: default
+    button_gpio: -1
+    use_keyword_wake: false
+    listen_max_seconds: 6.0
+    vad_silence_ms: 800
+    kws_model_dir: /opt/xiaoqi/models/kws-wenetspeech-3.3M-mobile
+    asr_model_dir: /opt/xiaoqi/models/zipformer-small-ctc-zh-int8
+    tts_model_path: /opt/xiaoqi/models/piper/zh_CN-huayan-x_low.onnx
+    kws_keywords_file: ""
+    kws_score_threshold: 1.5
+    kws_cooldown_ms: 1500
+
+camera_node:
+  ros__parameters:
+    backend: v4l2_mjpeg
+    device: "0"
+    width: 320
+    height: 240
+    fps: 8.0
+    enabled: false
+    publish_ros_image: false
+    mjpeg_http_port: 8081
+    mjpeg_http_host: "0.0.0.0"

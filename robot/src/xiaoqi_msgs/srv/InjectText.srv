@@ -1,0 +1,9 @@
+# 客户端注入一段用户文本，跳过麦克风，直接进入对话回合
+# text: 用户说的话（必填）
+string text
+# speak: 是否用 TTS 播报助手回复
+bool speak
+---
+# ok: 是否受理（忙时仍可返回 accepted，由节点内部丢弃或排队策略决定）
+bool ok
+string message

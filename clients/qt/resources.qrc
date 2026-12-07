@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="actions.json">../shared/actions.json</file>
+  </qresource>
+</RCC>

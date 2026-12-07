@@ -1,0 +1,5 @@
+sherpa-onnx>=1.10.0
+sounddevice>=0.4.6
+# Piper：优先系统里的 piper 可执行文件。
+# aarch64 若无 piper-tts wheel，用 scripts/install_local_voice_models.sh 旁的二进制。
+# piper-tts>=1.2.0

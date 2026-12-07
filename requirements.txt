@@ -1,0 +1,5 @@
+# 1GB 基线（不含 OpenCV / numpy / 语音推理）
+httpx>=0.27.0
+PyYAML>=6.0
+# optional GPIO on Pi-class boards
+# gpiozero>=2.0

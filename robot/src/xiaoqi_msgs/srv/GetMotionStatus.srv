@@ -1,0 +1,8 @@
+# 查询运动节点是否忙碌（无请求字段）
+---
+# busy: true 表示正在执行动作
+bool busy
+# current_action: 当前动作名；空字符串表示空闲
+string current_action
+# has_hands: 是否配置了手部舵机
+bool has_hands

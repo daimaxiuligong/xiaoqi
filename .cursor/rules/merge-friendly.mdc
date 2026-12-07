@@ -1,0 +1,15 @@
+---
+description: 小栖仓库的合并约束，避免代理改散对外接口
+alwaysApply: true
+---
+
+# 合并友好
+
+完整说明见仓库根目录 `AGENTS.md`。冲突时以 `AGENTS.md` 和 `docs/architecture.md` 为准。
+
+- 只改任务涉及的包。禁止顺手重构、重排无关文件、更换 `LICENSE`。
+- 保持这些名字：`/xiaoqi/perform_motion`、`stop_motion`、`inject_text`、`start_listen`、`interrupt`、`camera/set_camera_enabled`，以及 `mem_profile` 的 `core`/`companion` 和旧名 `1g`/`full`。
+- 新动作同时改 `xiaoqi_motion` 的动作表和 `clients/shared/actions.json`。
+- agent 不写 PWM。客户端不放云端 Key。不新增平行的相机开关服务。
+- 改完运行 `py -3 scripts/smoke.py`，确认输出含 `SMOKE_OK`。
+- 不要提交 `scripts/xiaoqi.env`、密钥或模型文件。

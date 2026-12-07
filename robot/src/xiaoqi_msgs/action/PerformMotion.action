@@ -1,0 +1,27 @@
+# ========== Goal：请求执行一个预设身体动作 ==========
+# action: 动作名（walk/turn/jump/swing/.../home/showcase 等）
+string action
+# steps: 步数或循环次数，建议 1–100
+int32 steps
+# speed: 动作周期（毫秒），数值越小越快，建议 100–3000
+int32 speed
+# direction: 方向参数，1 / -1 / 0，语义随动作变化
+int32 direction
+# amount: 幅度（如摇摆高度），部分动作使用
+int32 amount
+# arm_swing: 行走时手臂摆幅；无手臂硬件时可忽略
+int32 arm_swing
+---
+# ========== Result：执行结果 ==========
+# ok: 是否正常完成；取消或异常时为 false
+bool ok
+# message: 人类可读说明
+string message
+---
+# ========== Feedback：执行过程反馈 ==========
+# phase: queued|running|cancelling
+string phase
+# action: 当前动作名
+string action
+# progress: 0–1 进度（能估算则填，否则 0）
+float32 progress
