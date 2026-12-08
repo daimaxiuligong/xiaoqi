@@ -10,7 +10,6 @@
 | 对话 | `stub` / `cloud` / `local_voice`（喊「小栖」；ASR+Piper 错峰，LLM 云端） |
 | 客户端 | Web + Qt6 → rosbridge `:9090`（`companion` 档默认打开） |
 | 视频 | V4L2 MJPEG `:8081`，打开预览才采集，不用 OpenCV |
-| 许可 | [PolyForm Noncommercial 1.0.0](LICENSE)（仅限非商业用途） |
 
 **开发计划与里程碑** → [docs/roadmap.md](docs/roadmap.md)  
 **技术架构** → [docs/architecture.md](docs/architecture.md)
@@ -59,7 +58,10 @@ ros2 action send_goal /xiaoqi/perform_motion xiaoqi_msgs/action/PerformMotion \
   "{action: walk, steps: 2, speed: 900, direction: 1, amount: 0, arm_swing: 40}"
 ```
 
-Web：`cd clients/web && npm install && npm run dev`，浏览器连 `ws://<板IP>:9090`。
+Web（Win/Mac/Android/iOS 浏览器与 PWA；浅色默认可切深色；中/英）：  
+`cd clients/web && npm install && npm run dev`，手机与电脑同一 Wi‑Fi 访问开发机，连 `ws://<板IP>:9090`。
+
+Qt Quick（原生 Desktop / Android / iOS，同上主题与语言）：Creator 打开 `clients/qt/CMakeLists.txt`。详见 [docs/clients.md](docs/clients.md)。
 
 开机自启见 `scripts/xiaoqi.service`，密钥见 `scripts/xiaoqi.env.example`。更完整步骤：[docs/getting-started.md](docs/getting-started.md)。
 

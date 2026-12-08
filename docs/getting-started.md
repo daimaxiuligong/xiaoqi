@@ -65,7 +65,7 @@ npm install
 npm run dev
 ```
 
-Qt：
+Qt（推荐用 Qt Creator 打开 `clients/qt/CMakeLists.txt` 或 `xiaoqi_client.pro`）：
 
 ```bash
 cd clients/qt
@@ -74,7 +74,7 @@ cmake --build build
 ./build/xiaoqi_client   # Windows: build\xiaoqi_client.exe
 ```
 
-连接 `ws://<IP>:9090`。
+只需 Qt6 Core/Gui/Widgets/Network。连接 `ws://<IP>:9090`。细节见 [clients/qt/README.md](../clients/qt/README.md)。
 
 ## D. 实机
 

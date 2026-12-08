@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/">
     <file alias="actions.json">../shared/actions.json</file>
+    <file alias="qml/Main.qml">qml/Main.qml</file>
   </qresource>
 </RCC>

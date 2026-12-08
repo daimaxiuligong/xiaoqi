@@ -1,6 +1,10 @@
 #include "MainWindow.h"
 
+#include <QDateTime>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFile>
+#include <QFormLayout>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -12,348 +16,457 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSettings>
 #include <QSizePolicy>
+#include <QSlider>
+#include <QStackedWidget>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWidget>
-#include <QDateTime>
 
 namespace {
 
-QString appStyle() {
-  return QStringLiteral(R"(
-    QMainWindow, QWidget#centralRoot {
-      background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                  stop:0 #eef6f2, stop:0.45 #e4ebe4, stop:1 #f3efe6);
-      color: #12231f;
-      font-family: "Segoe UI", "Microsoft YaHei UI", "Noto Sans SC", sans-serif;
-      font-size: 13px;
-    }
-    QLabel#brandTitle {
-      color: #12231f;
-      font-size: 36px;
-      font-weight: 700;
-      letter-spacing: 8px;
-      font-family: "Microsoft YaHei UI", "Segoe UI", serif;
-    }
-    QLabel#brandSub {
-      color: #3d524c;
-      font-size: 13px;
-      font-weight: 500;
-    }
-    QLabel#liveTag {
-      background: rgba(13, 115, 119, 0.12);
-      color: #095456;
-      border-radius: 14px;
-      padding: 4px 12px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    QLabel.sectionTitle {
-      color: #3d524c;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 2px;
-    }
-    QFrame.panel, QFrame.statusChip {
-      background: rgba(255, 252, 248, 0.78);
-      border: 1px solid rgba(18, 35, 31, 0.08);
-      border-radius: 16px;
-    }
-    QLabel.chipKey {
-      color: #3d524c;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 1px;
-    }
-    QLabel.chipVal {
-      color: #12231f;
-      font-size: 14px;
-      font-weight: 650;
-    }
-    QLineEdit {
-      background: rgba(255, 255, 255, 0.82);
-      border: 1px solid rgba(18, 35, 31, 0.1);
-      border-radius: 12px;
-      padding: 9px 12px;
-      selection-background-color: #0d7377;
-      selection-color: white;
-    }
-    QLineEdit:focus {
-      border: 1px solid rgba(13, 115, 119, 0.5);
-      background: #ffffff;
-    }
-    QPushButton {
-      background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                  stop:0 #12929a, stop:1 #0d7377);
-      color: white;
-      border: none;
-      border-radius: 12px;
-      padding: 9px 14px;
-      font-weight: 600;
-      min-height: 18px;
-    }
-    QPushButton:hover { background: #0f858c; }
-    QPushButton:pressed { background: #095456; }
-    QPushButton.ghost {
-      background: rgba(255, 255, 255, 0.55);
-      color: #12231f;
-      border: 1px solid rgba(18, 35, 31, 0.1);
-    }
-    QPushButton.ghost:hover { background: #ffffff; }
-    QPushButton.danger {
-      background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                  stop:0 #f43f5e, stop:1 #e11d48);
-    }
-    QPushButton.danger:hover { background: #be123c; }
-    QPushButton.actionBtn {
-      background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                  stop:0 #1d3430, stop:1 #152824);
-      padding: 14px 8px;
-    }
-    QPushButton.actionBtn:hover {
-      background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                  stop:0 #274740, stop:1 #1a322d);
-    }
-    QLabel#videoFrame {
-      background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                  stop:0 #0b1c19, stop:0.55 #16332d, stop:1 #0f241f);
-      color: rgba(238, 244, 241, 0.75);
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 500;
-    }
-    QPlainTextEdit#logView {
-      background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                  stop:0 #10221e, stop:1 #0b1714);
-      color: #d7e4df;
-      border: 1px solid rgba(18, 35, 31, 0.08);
-      border-radius: 16px;
-      padding: 10px;
-      font-family: Consolas, "Cascadia Mono", monospace;
-      font-size: 12px;
-      selection-background-color: #0d7377;
-    }
-    QScrollArea {
-      background: transparent;
-      border: none;
-    }
-    QLabel.hint {
-      color: #3d524c;
-      font-size: 11px;
-    }
-  )");
+QString guessGroup(const QString &id) {
+  if (id == QLatin1String("hand_wave") || id == QLatin1String("hands_up") || id == QLatin1String("hands_down") ||
+      id == QLatin1String("windmill"))
+    return QStringLiteral("手臂");
+  if (id == QLatin1String("home") || id == QLatin1String("walk") || id == QLatin1String("turn") ||
+      id == QLatin1String("jump") || id == QLatin1String("sit") || id == QLatin1String("bend") ||
+      id == QLatin1String("updown") || id == QLatin1String("shake_leg"))
+    return QStringLiteral("基础");
+  return QStringLiteral("表现");
 }
 
-QFrame *makeStatusChip(const QString &key, QLabel **valueOut, QWidget *parent) {
-  auto *chip = new QFrame(parent);
-  chip->setObjectName(QStringLiteral("statusChip"));
-  chip->setProperty("class", "statusChip");
-  chip->setStyleSheet(QStringLiteral(
-      "QFrame { background: rgba(255,252,248,0.78); border: 1px solid rgba(18,35,31,0.08); border-radius: 16px; }"));
-  auto *lay = new QVBoxLayout(chip);
-  lay->setContentsMargins(12, 10, 12, 10);
-  lay->setSpacing(2);
-  auto *k = new QLabel(key, chip);
-  k->setProperty("class", "chipKey");
-  k->setStyleSheet(QStringLiteral("color:#3d524c;font-size:10px;font-weight:600;letter-spacing:1px;"));
-  auto *v = new QLabel(QStringLiteral("—"), chip);
-  v->setProperty("class", "chipVal");
-  v->setStyleSheet(QStringLiteral("color:#12231f;font-size:14px;font-weight:650;"));
-  v->setWordWrap(true);
-  lay->addWidget(k);
-  lay->addWidget(v);
-  *valueOut = v;
-  return chip;
+QFrame *makePanel(QWidget *parent) {
+  auto *f = new QFrame(parent);
+  f->setObjectName(QStringLiteral("panel"));
+  f->setStyleSheet(QStringLiteral(
+      "QFrame#panel { background:#141b1f; border:1px solid rgba(255,255,255,0.07); border-radius:12px; }"));
+  return f;
 }
 
-QPushButton *makeGhost(const QString &text, QWidget *parent) {
-  auto *btn = new QPushButton(text, parent);
-  btn->setProperty("class", "ghost");
-  btn->setStyleSheet(QStringLiteral(
-      "QPushButton { background: rgba(255,255,255,0.55); color:#12231f; border:1px solid rgba(18,35,31,0.1); border-radius:12px; padding:9px 14px; font-weight:600; }"
-      "QPushButton:hover { background:#ffffff; }"));
-  return btn;
+QPushButton *ghost(const QString &text, QWidget *parent) {
+  auto *b = new QPushButton(text, parent);
+  b->setProperty("role", "ghost");
+  b->setStyleSheet(QStringLiteral(
+      "QPushButton { background:transparent; color:#f2f6f7; border:1px solid rgba(255,255,255,0.14);"
+      " border-radius:7px; padding:8px 12px; font-weight:600; }"
+      "QPushButton:hover { background:#1b2429; }"));
+  return b;
+}
+
+QPushButton *primary(const QString &text, QWidget *parent) {
+  auto *b = new QPushButton(text, parent);
+  b->setStyleSheet(QStringLiteral(
+      "QPushButton { background:#27c4b2; color:#06201c; border:none; border-radius:7px;"
+      " padding:8px 14px; font-weight:700; }"
+      "QPushButton:hover { background:#3ad4c2; }"));
+  return b;
+}
+
+QLabel *monoLabel(const QString &text, QWidget *parent) {
+  auto *l = new QLabel(text, parent);
+  l->setStyleSheet(QStringLiteral(
+      "color:#66767c; font-family:'Cascadia Mono','Consolas',monospace; font-size:10px; letter-spacing:1px;"));
+  return l;
 }
 
 }  // namespace
 
+QString MainWindow::appStyle() const {
+  return QStringLiteral(R"(
+    QMainWindow, QWidget#centralRoot {
+      background: #07090b;
+      color: #f2f6f7;
+      font-family: "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      font-size: 13px;
+    }
+    QLabel#brandName {
+      color: #f2f6f7;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    QLabel#brandMeta {
+      color: #66767c;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+    QLabel#brandMark {
+      background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #2ad4c0, stop:1 #178f84);
+      color: #041512;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      qproperty-alignment: AlignCenter;
+    }
+    QLabel#liveTag {
+      background: #0d1215;
+      color: #93a3a9;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    QPushButton.navBtn {
+      background: transparent;
+      color: #93a3a9;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-weight: 600;
+    }
+    QPushButton.navBtn:hover { color: #f2f6f7; background: rgba(255,255,255,0.04); }
+    QPushButton.navBtn[active="true"] {
+      color: #f2f6f7;
+      background: #1b2429;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    QLineEdit {
+      background: #07090b;
+      color: #f2f6f7;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 7px;
+      padding: 8px 10px;
+      selection-background-color: #27c4b2;
+      selection-color: #06201c;
+    }
+    QLineEdit:focus { border: 1px solid rgba(39,196,178,0.55); }
+    QPlainTextEdit#logView {
+      background: #050708;
+      color: #9eb0b6;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 11px;
+    }
+    QScrollArea { background: transparent; border: none; }
+  )");
+}
+
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
-  setWindowTitle(QStringLiteral("小栖 · 家庭伙伴"));
-  resize(1040, 820);
+  setWindowTitle(QStringLiteral("小栖 · Companion Console"));
+  resize(1280, 860);
   setStyleSheet(appStyle());
   net_ = new QNetworkAccessManager(this);
+
+  QSettings settings(QStringLiteral("Xiaoqi"), QStringLiteral("Console"));
+  const QString ws = settings.value(QStringLiteral("ws"), QStringLiteral("ws://127.0.0.1:9090")).toString();
+  const QString mjpeg = settings.value(QStringLiteral("mjpeg"), QStringLiteral("http://127.0.0.1:8081")).toString();
 
   auto *central = new QWidget(this);
   central->setObjectName(QStringLiteral("centralRoot"));
   setCentralWidget(central);
   auto *root = new QVBoxLayout(central);
-  root->setContentsMargins(22, 18, 22, 18);
-  root->setSpacing(12);
+  root->setContentsMargins(0, 0, 0, 0);
+  root->setSpacing(0);
 
-  // 品牌头
-  auto *brandTitle = new QLabel(QStringLiteral("小栖"), this);
-  brandTitle->setObjectName(QStringLiteral("brandTitle"));
-  auto *brandSub = new QLabel(QStringLiteral("安静待在桌边的家庭伙伴。可对话、可动作、可看见你这边的世界。"), this);
-  brandSub->setObjectName(QStringLiteral("brandSub"));
-  brandSub->setWordWrap(true);
-  liveTag_ = new QLabel(QStringLiteral("●  尚未连接"), this);
+  // Top bar
+  auto *top = new QWidget(central);
+  top->setStyleSheet(QStringLiteral(
+      "background: rgba(7,9,11,0.92); border-bottom: 1px solid rgba(255,255,255,0.07);"));
+  auto *topLay = new QHBoxLayout(top);
+  topLay->setContentsMargins(14, 10, 14, 10);
+  topLay->setSpacing(10);
+
+  auto *mark = new QLabel(QStringLiteral("栖"), top);
+  mark->setObjectName(QStringLiteral("brandMark"));
+  mark->setFixedSize(34, 34);
+  auto *brandCol = new QVBoxLayout();
+  brandCol->setSpacing(0);
+  auto *brandName = new QLabel(QStringLiteral("小栖"), top);
+  brandName->setObjectName(QStringLiteral("brandName"));
+  auto *brandMeta = new QLabel(QStringLiteral("COMPANION CONSOLE"), top);
+  brandMeta->setObjectName(QStringLiteral("brandMeta"));
+  brandCol->addWidget(brandName);
+  brandCol->addWidget(brandMeta);
+  topLay->addWidget(mark);
+  topLay->addLayout(brandCol);
+
+  const QStringList pages = {QStringLiteral("首页"), QStringLiteral("操控"), QStringLiteral("动作"),
+                             QStringLiteral("对话"), QStringLiteral("诊断")};
+  for (int i = 0; i < pages.size(); ++i) {
+    auto *btn = new QPushButton(pages[i], top);
+    btn->setProperty("class", "navBtn");
+    btn->setProperty("active", i == 0 ? "true" : "false");
+    btn->setStyleSheet(QStringLiteral(
+        "QPushButton { background:transparent; color:#93a3a9; border:none; border-radius:7px; padding:8px 12px; font-weight:600; }"
+        "QPushButton:hover { color:#f2f6f7; background: rgba(255,255,255,0.04); }"));
+    connect(btn, &QPushButton::clicked, this, [this, i]() { setPage(i); });
+    navButtons_.insert(QString::number(i), btn);
+    topLay->addWidget(btn);
+  }
+  topLay->addStretch(1);
+
+  liveTag_ = new QLabel(QStringLiteral("●  OFFLINE"), top);
   liveTag_->setObjectName(QStringLiteral("liveTag"));
-  liveTag_->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
-  root->addWidget(brandTitle);
-  root->addWidget(brandSub);
-  root->addWidget(liveTag_);
+  auto *connectOpen = ghost(QStringLiteral("连接"), top);
+  auto *settingsOpen = ghost(QStringLiteral("设置"), top);
+  auto *estopOpen = new QPushButton(QStringLiteral("急停"), top);
+  estopOpen->setStyleSheet(QStringLiteral(
+      "QPushButton { background: rgba(255,79,110,0.14); color:#ffb0bd; border:1px solid rgba(255,79,110,0.35);"
+      " border-radius:7px; padding:8px 12px; font-weight:600; }"
+      "QPushButton:hover { background: rgba(255,79,110,0.24); color:#fff; }"));
+  topLay->addWidget(liveTag_);
+  topLay->addWidget(connectOpen);
+  topLay->addWidget(settingsOpen);
+  topLay->addWidget(estopOpen);
+  root->addWidget(top);
 
-  // 工具条
-  auto *row = new QHBoxLayout();
-  row->setSpacing(8);
-  urlEdit_ = new QLineEdit(QStringLiteral("ws://127.0.0.1:9090"), this);
-  auto *connectBtn = new QPushButton(QStringLiteral("连接"), this);
-  auto *listenBtn = makeGhost(QStringLiteral("听我说"), this);
-  auto *interruptBtn = makeGhost(QStringLiteral("打断"), this);
-  auto *stopBtn = new QPushButton(QStringLiteral("急停"), this);
-  stopBtn->setProperty("class", "danger");
-  stopBtn->setStyleSheet(QStringLiteral(
-      "QPushButton { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #f43f5e, stop:1 #e11d48); color:white; border:none; border-radius:12px; padding:9px 14px; font-weight:600; }"
-      "QPushButton:hover { background:#be123c; }"));
-  row->addWidget(urlEdit_, 1);
-  row->addWidget(connectBtn);
-  row->addWidget(listenBtn);
-  row->addWidget(interruptBtn);
-  row->addWidget(stopBtn);
-  root->addLayout(row);
+  stack_ = new QStackedWidget(central);
+  root->addWidget(stack_, 1);
 
-  // 状态芯片
-  auto *statusRow = new QHBoxLayout();
-  statusRow->setSpacing(8);
-  statusRow->addWidget(makeStatusChip(QStringLiteral("对话"), &stDialog_, this), 1);
-  statusRow->addWidget(makeStatusChip(QStringLiteral("动作"), &stMotion_, this), 1);
-  statusRow->addWidget(makeStatusChip(QStringLiteral("情绪"), &stEmotion_, this), 1);
-  statusRow->addWidget(makeStatusChip(QStringLiteral("视频"), &stCamera_, this), 1);
-  root->addLayout(statusRow);
+  urlEdit_ = new QLineEdit(ws);
+  mjpegEdit_ = new QLineEdit(mjpeg);
 
-  // 视频面板
-  auto *videoPanel = new QFrame(this);
-  videoPanel->setObjectName(QStringLiteral("panel"));
-  videoPanel->setStyleSheet(QStringLiteral(
-      "QFrame#panel { background: rgba(255,252,248,0.78); border:1px solid rgba(18,35,31,0.08); border-radius:16px; }"));
-  auto *videoLay = new QVBoxLayout(videoPanel);
-  videoLay->setContentsMargins(14, 12, 14, 12);
-  videoLay->setSpacing(8);
-  auto *visionTitle = new QLabel(QStringLiteral("视野"), videoPanel);
-  visionTitle->setProperty("class", "sectionTitle");
-  visionTitle->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;font-weight:700;letter-spacing:2px;"));
+  // —— Page 0 Home ——
+  auto *home = new QWidget;
+  auto *homeLay = new QVBoxLayout(home);
+  homeLay->setContentsMargins(24, 36, 24, 24);
+  homeLay->addStretch(1);
+  auto *homeCard = makePanel(home);
+  homeCard->setMaximumWidth(560);
+  auto *hc = new QVBoxLayout(homeCard);
+  hc->setContentsMargins(22, 22, 22, 18);
+  hc->setSpacing(8);
+  hc->addWidget(monoLabel(QStringLiteral("XIAOQI FAMILY ROBOT"), homeCard));
+  auto *homeTitle = new QLabel(QStringLiteral("小栖"), homeCard);
+  homeTitle->setStyleSheet(QStringLiteral("font-size:42px; font-weight:700; letter-spacing:8px;"));
+  auto *homeDesc = new QLabel(
+      QStringLiteral("参考 Unitree Go / Spot：先连接，再进入视野优先的操控舱。动作库、对话与诊断分页管理。"),
+      homeCard);
+  homeDesc->setWordWrap(true);
+  homeDesc->setStyleSheet(QStringLiteral("color:#93a3a9;"));
+  hc->addWidget(homeTitle);
+  hc->addWidget(homeDesc);
+  auto *stats = new QHBoxLayout();
+  auto addStat = [&](const QString &k, QLabel **out) {
+    auto *box = new QFrame(homeCard);
+    box->setStyleSheet(QStringLiteral(
+        "QFrame { background: rgba(0,0,0,0.22); border:1px solid rgba(255,255,255,0.07); border-radius:7px; }"));
+    auto *bl = new QVBoxLayout(box);
+    bl->setContentsMargins(10, 10, 10, 10);
+    bl->addWidget(monoLabel(k, box));
+    auto *v = new QLabel(QStringLiteral("—"), box);
+    v->setStyleSheet(QStringLiteral("font-weight:600;"));
+    bl->addWidget(v);
+    *out = v;
+    stats->addWidget(box);
+  };
+  addStat(QStringLiteral("LINK"), &homeLink_);
+  addStat(QStringLiteral("MOTION"), &homeMotion_);
+  addStat(QStringLiteral("DIALOG"), &homeDialog_);
+  hc->addLayout(stats);
+  auto *homeBtns = new QHBoxLayout();
+  auto *goBtn = primary(QStringLiteral("进入操控"), homeCard);
+  auto *homeConnect = ghost(QStringLiteral("配置连接"), homeCard);
+  auto *browseMotion = ghost(QStringLiteral("浏览动作库"), homeCard);
+  homeBtns->addWidget(goBtn);
+  homeBtns->addWidget(homeConnect);
+  homeBtns->addWidget(browseMotion);
+  homeBtns->addStretch(1);
+  hc->addLayout(homeBtns);
+  homeLay->addWidget(homeCard, 0, Qt::AlignHCenter);
+  homeLay->addStretch(2);
+  stack_->addWidget(home);
 
-  auto *videoRow = new QHBoxLayout();
-  videoRow->setSpacing(8);
-  mjpegEdit_ = new QLineEdit(QStringLiteral("http://127.0.0.1:8081"), this);
-  auto *videoStart = new QPushButton(QStringLiteral("打开视频"), this);
-  auto *videoStop = makeGhost(QStringLiteral("关闭画面"), this);
-  auto *camOn = makeGhost(QStringLiteral("开启推流"), this);
-  auto *camOff = makeGhost(QStringLiteral("暂停推流"), this);
-  videoRow->addWidget(mjpegEdit_, 1);
-  videoRow->addWidget(videoStart);
-  videoRow->addWidget(videoStop);
-  videoRow->addWidget(camOn);
-  videoRow->addWidget(camOff);
+  // —— Page 1 Operate ——
+  auto *operate = new QWidget;
+  auto *opLay = new QVBoxLayout(operate);
+  opLay->setContentsMargins(12, 12, 12, 12);
+  opLay->setSpacing(10);
+  auto *stage = new QFrame(operate);
+  stage->setObjectName(QStringLiteral("visionStage"));
+  stage->setStyleSheet(QStringLiteral(
+      "QFrame#visionStage { background:#050708; border:1px solid rgba(255,255,255,0.14); border-radius:14px; }"));
+  auto *stageLay = new QVBoxLayout(stage);
+  stageLay->setContentsMargins(12, 12, 12, 12);
+  auto *hudTop = new QHBoxLayout();
+  auto makeHud = [&](const QString &k, QLabel **out) {
+    auto *col = new QVBoxLayout();
+    col->addWidget(monoLabel(k, stage));
+    auto *v = new QLabel(QStringLiteral("—"), stage);
+    v->setStyleSheet(QStringLiteral(
+        "color:#f2f6f7; font-family:'Cascadia Mono','Consolas',monospace; font-size:12px;"
+        " background: rgba(7,9,11,0.62); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:6px 8px;"));
+    col->addWidget(v);
+    *out = v;
+    return col;
+  };
+  hudTop->addLayout(makeHud(QStringLiteral("DIALOG"), &hudDialog_));
+  hudTop->addLayout(makeHud(QStringLiteral("MOTION"), &hudMotion_));
+  hudTop->addStretch(1);
+  hudTop->addLayout(makeHud(QStringLiteral("EMOTION"), &hudEmotion_));
+  hudTop->addLayout(makeHud(QStringLiteral("CAMERA"), &hudCamera_));
+  stageLay->addLayout(hudTop);
 
-  videoLabel_ = new QLabel(this);
-  videoLabel_->setObjectName(QStringLiteral("videoFrame"));
-  videoLabel_->setMinimumHeight(260);
+  videoLabel_ = new QLabel(stage);
+  videoLabel_->setMinimumHeight(360);
   videoLabel_->setAlignment(Qt::AlignCenter);
-  videoLabel_->setText(QStringLiteral("小栖\n等待画面"));
+  videoLabel_->setText(QStringLiteral("小栖\nAWAITING CAMERA FEED"));
+  videoLabel_->setStyleSheet(QStringLiteral(
+      "background: qlineargradient(x1:0,y1:0,x2:1,y2:1, stop:0 #10161a, stop:1 #050708);"
+      " color:#93a3a9; border-radius:8px; font-size:14px; letter-spacing:2px;"));
+  stageLay->addWidget(videoLabel_, 1);
 
-  auto *videoHint = new QLabel(QStringLiteral("优先 HTTP 快照轮询；仅开放 9090 时自动用 rosbridge 压缩图兜底。"), this);
-  videoHint->setProperty("class", "hint");
-  videoHint->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;"));
+  auto *hudBottom = new QHBoxLayout();
+  auto *videoStart = primary(QStringLiteral("打开视频"), stage);
+  auto *videoStop = ghost(QStringLiteral("关闭画面"), stage);
+  auto *camOn = ghost(QStringLiteral("推流开"), stage);
+  auto *camOff = ghost(QStringLiteral("推流停"), stage);
+  auto *listenBtn = ghost(QStringLiteral("听我说"), stage);
+  auto *interruptBtn = ghost(QStringLiteral("打断"), stage);
+  hudBottom->addWidget(videoStart);
+  hudBottom->addWidget(videoStop);
+  hudBottom->addWidget(camOn);
+  hudBottom->addWidget(camOff);
+  hudBottom->addStretch(1);
+  hudBottom->addWidget(listenBtn);
+  hudBottom->addWidget(interruptBtn);
+  stageLay->addLayout(hudBottom);
+  opLay->addWidget(stage, 1);
 
-  videoLay->addWidget(visionTitle);
-  videoLay->addLayout(videoRow);
-  videoLay->addWidget(videoLabel_);
-  videoLay->addWidget(videoHint);
-  root->addWidget(videoPanel);
+  auto *opBar = new QHBoxLayout();
+  opBar->addWidget(mjpegEdit_, 1);
+  auto *toTalk = ghost(QStringLiteral("发送对话"), operate);
+  auto *estop2 = new QPushButton(QStringLiteral("急停"), operate);
+  estop2->setStyleSheet(estopOpen->styleSheet());
+  opBar->addWidget(toTalk);
+  opBar->addWidget(estop2);
+  opLay->addLayout(opBar);
+  stack_->addWidget(operate);
 
-  // 对话
-  auto *chatPanel = new QFrame(this);
-  chatPanel->setObjectName(QStringLiteral("chatPanel"));
-  chatPanel->setStyleSheet(QStringLiteral(
-      "QFrame#chatPanel { background: rgba(255,252,248,0.78); border:1px solid rgba(18,35,31,0.08); border-radius:16px; }"));
-  auto *chatLay = new QVBoxLayout(chatPanel);
-  chatLay->setContentsMargins(14, 12, 14, 12);
-  chatLay->setSpacing(8);
-  auto *chatTitle = new QLabel(QStringLiteral("对话"), chatPanel);
-  chatTitle->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;font-weight:700;letter-spacing:2px;"));
+  // —— Page 2 Motion ——
+  auto *motionPage = new QWidget;
+  auto *motionLay = new QVBoxLayout(motionPage);
+  motionLay->setContentsMargins(16, 16, 16, 16);
+  auto *mTitle = new QLabel(QStringLiteral("动作库"), motionPage);
+  mTitle->setStyleSheet(QStringLiteral("font-size:22px; font-weight:700;"));
+  auto *mSub = new QLabel(QStringLiteral("点击动作后弹出确认框，再下发 PerformMotion"), motionPage);
+  mSub->setStyleSheet(QStringLiteral("color:#93a3a9;"));
+  motionLay->addWidget(mTitle);
+  motionLay->addWidget(mSub);
+  auto *tools = new QHBoxLayout();
+  motionSearch_ = new QLineEdit(motionPage);
+  motionSearch_->setPlaceholderText(QStringLiteral("搜索动作…"));
+  tools->addWidget(motionSearch_, 1);
+  const QStringList groups = {QStringLiteral("全部"), QStringLiteral("基础"), QStringLiteral("表现"),
+                              QStringLiteral("手臂")};
+  for (const QString &g : groups) {
+    auto *chip = ghost(g, motionPage);
+    connect(chip, &QPushButton::clicked, this, [this, g]() {
+      motionGroup_ = g;
+      rebuildMotionGrid(motionSearch_->text(), motionGroup_);
+    });
+    tools->addWidget(chip);
+  }
+  motionLay->addLayout(tools);
+  auto *scroll = new QScrollArea(motionPage);
+  scroll->setWidgetResizable(true);
+  motionGridHost_ = new QWidget(scroll);
+  motionGridHost_->setLayout(new QGridLayout(motionGridHost_));
+  scroll->setWidget(motionGridHost_);
+  motionLay->addWidget(scroll, 1);
+  stack_->addWidget(motionPage);
+
+  // —— Page 3 Talk ——
+  auto *talkPage = new QWidget;
+  auto *talkLay = new QVBoxLayout(talkPage);
+  talkLay->setContentsMargins(16, 16, 16, 16);
+  auto *tTitle = new QLabel(QStringLiteral("对话"), talkPage);
+  tTitle->setStyleSheet(QStringLiteral("font-size:22px; font-weight:700;"));
+  talkLay->addWidget(tTitle);
+  auto *talkPanel = makePanel(talkPage);
+  auto *tp = new QVBoxLayout(talkPanel);
+  tp->setContentsMargins(14, 14, 14, 14);
   auto *chatRow = new QHBoxLayout();
-  chatRow->setSpacing(8);
-  chatEdit_ = new QLineEdit(this);
+  chatEdit_ = new QLineEdit(talkPanel);
   chatEdit_->setPlaceholderText(QStringLiteral("跟小栖说点什么…"));
-  auto *sendBtn = new QPushButton(QStringLiteral("发送"), this);
+  auto *sendBtn = primary(QStringLiteral("发送"), talkPanel);
   chatRow->addWidget(chatEdit_, 1);
   chatRow->addWidget(sendBtn);
-  auto *chatHint = new QLabel(QStringLiteral("文字会走板上对话节点：可先做动作，再回复你。"), this);
-  chatHint->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;"));
-  chatLay->addWidget(chatTitle);
-  chatLay->addLayout(chatRow);
-  chatLay->addWidget(chatHint);
-  root->addWidget(chatPanel);
+  tp->addLayout(chatRow);
+  auto *phrases = new QHBoxLayout();
+  for (const QString &p : {QStringLiteral("你好小栖"), QStringLiteral("向前走两步"), QStringLiteral("挥挥手"),
+                           QStringLiteral("坐下"), QStringLiteral("复位")}) {
+    auto *b = ghost(p, talkPanel);
+    connect(b, &QPushButton::clicked, this, [this, p]() { client_.injectText(p, true); });
+    phrases->addWidget(b);
+  }
+  phrases->addStretch(1);
+  tp->addLayout(phrases);
+  talkLay->addWidget(talkPanel);
+  auto *listen2 = ghost(QStringLiteral("听我说"), talkPage);
+  auto *interrupt2 = ghost(QStringLiteral("打断"), talkPage);
+  auto *talkActs = new QHBoxLayout();
+  talkActs->addWidget(listen2);
+  talkActs->addWidget(interrupt2);
+  talkActs->addStretch(1);
+  talkLay->addLayout(talkActs);
+  talkLay->addStretch(1);
+  stack_->addWidget(talkPage);
 
-  // 动作
-  auto *actionHead = new QHBoxLayout();
-  auto *actionTitle = new QLabel(QStringLiteral("动作"), this);
-  actionTitle->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;font-weight:700;letter-spacing:2px;"));
-  auto *actionHint = new QLabel(QStringLiteral("点一下，让身体先动起来"), this);
-  actionHint->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;"));
-  actionHead->addWidget(actionTitle);
-  actionHead->addStretch();
-  actionHead->addWidget(actionHint);
-  root->addLayout(actionHead);
-
-  auto *scroll = new QScrollArea(this);
-  scroll->setWidgetResizable(true);
-  scroll->setFrameShape(QFrame::NoFrame);
-  auto *gridHost = new QWidget(scroll);
-  gridHost->setStyleSheet(QStringLiteral("background: transparent;"));
-  auto *grid = new QGridLayout(gridHost);
-  grid->setSpacing(8);
-  buildActionButtons(grid);
-  scroll->setWidget(gridHost);
-  scroll->setMinimumHeight(170);
-  root->addWidget(scroll);
-
-  // 日志
-  auto *logHead = new QHBoxLayout();
-  auto *logTitle = new QLabel(QStringLiteral("日志"), this);
-  logTitle->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;font-weight:700;letter-spacing:2px;"));
-  auto *logHint = new QLabel(QStringLiteral("联调与排障"), this);
-  logHint->setStyleSheet(QStringLiteral("color:#3d524c;font-size:11px;"));
-  logHead->addWidget(logTitle);
-  logHead->addStretch();
-  logHead->addWidget(logHint);
-  root->addLayout(logHead);
-
-  logView_ = new QPlainTextEdit(this);
+  // —— Page 4 Diag ——
+  auto *diagPage = new QWidget;
+  auto *diagLay = new QHBoxLayout(diagPage);
+  diagLay->setContentsMargins(16, 16, 16, 16);
+  auto *telePanel = makePanel(diagPage);
+  auto *teleLay = new QVBoxLayout(telePanel);
+  teleLay->setContentsMargins(12, 12, 12, 12);
+  auto addTele = [&](const QString &k, QLabel **out) {
+    teleLay->addWidget(monoLabel(k, telePanel));
+    auto *v = new QLabel(QStringLiteral("—"), telePanel);
+    v->setStyleSheet(QStringLiteral(
+        "font-family:'Cascadia Mono','Consolas',monospace; background:#07090b; border:1px solid rgba(255,255,255,0.07);"
+        " border-radius:8px; padding:8px;"));
+    v->setWordWrap(true);
+    teleLay->addWidget(v);
+    *out = v;
+  };
+  addTele(QStringLiteral("DIALOG"), &stDialog_);
+  addTele(QStringLiteral("MOTION"), &stMotion_);
+  addTele(QStringLiteral("EMOTION"), &stEmotion_);
+  addTele(QStringLiteral("CAMERA"), &stCamera_);
+  teleLay->addStretch(1);
+  telePanel->setFixedWidth(240);
+  auto *logPanel = makePanel(diagPage);
+  auto *logLay = new QVBoxLayout(logPanel);
+  logLay->setContentsMargins(12, 12, 12, 12);
+  logView_ = new QPlainTextEdit(logPanel);
   logView_->setObjectName(QStringLiteral("logView"));
   logView_->setReadOnly(true);
-  root->addWidget(logView_, 1);
+  logView_->setMaximumBlockCount(400);
+  logLay->addWidget(logView_);
+  diagLay->addWidget(telePanel);
+  diagLay->addWidget(logPanel, 1);
+  stack_->addWidget(diagPage);
+
+  rebuildMotionGrid(QString(), QStringLiteral("全部"));
 
   httpVideoTimer_ = new QTimer(this);
   httpVideoTimer_->setInterval(120);
   connect(httpVideoTimer_, &QTimer::timeout, this, &MainWindow::refreshVideoFromHttp);
 
-  connect(connectBtn, &QPushButton::clicked, this, [this]() {
-    const QUrl ws(urlEdit_->text().trimmed());
-    client_.connectTo(ws);
-    mjpegEdit_->setText(QStringLiteral("http://%1:8081").arg(ws.host()));
+  connect(connectOpen, &QPushButton::clicked, this, &MainWindow::openConnectDialog);
+  connect(homeConnect, &QPushButton::clicked, this, &MainWindow::openConnectDialog);
+  connect(settingsOpen, &QPushButton::clicked, this, &MainWindow::openSettingsDialog);
+  connect(estopOpen, &QPushButton::clicked, this, &MainWindow::openEstopDialog);
+  connect(estop2, &QPushButton::clicked, this, &MainWindow::openEstopDialog);
+  connect(goBtn, &QPushButton::clicked, this, [this]() {
+    if (!connected_) openConnectDialog();
+    setPage(1);
   });
-  connect(listenBtn, &QPushButton::clicked, &client_, &RosbridgeClient::startListen);
-  connect(stopBtn, &QPushButton::clicked, &client_, &RosbridgeClient::callStop);
-  connect(interruptBtn, &QPushButton::clicked, &client_, &RosbridgeClient::interrupt);
-  connect(camOn, &QPushButton::clicked, this, [this]() { client_.setCameraEnabled(true); });
-  connect(camOff, &QPushButton::clicked, this, [this]() { client_.setCameraEnabled(false); });
+  connect(browseMotion, &QPushButton::clicked, this, [this]() { setPage(2); });
+  connect(toTalk, &QPushButton::clicked, this, [this]() { setPage(3); });
   connect(videoStart, &QPushButton::clicked, this, [this]() {
     client_.setCameraEnabled(true);
     httpVideoTimer_->start();
@@ -362,9 +475,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(videoStop, &QPushButton::clicked, this, [this]() {
     httpVideoTimer_->stop();
     client_.setCameraEnabled(false);
-    videoLabel_->setText(QStringLiteral("小栖\n画面已关闭"));
+    videoLabel_->setText(QStringLiteral("小栖\nAWAITING CAMERA FEED"));
     videoLabel_->setPixmap(QPixmap());
   });
+  connect(camOn, &QPushButton::clicked, this, [this]() { client_.setCameraEnabled(true); });
+  connect(camOff, &QPushButton::clicked, this, [this]() { client_.setCameraEnabled(false); });
+  connect(listenBtn, &QPushButton::clicked, &client_, &RosbridgeClient::startListen);
+  connect(listen2, &QPushButton::clicked, &client_, &RosbridgeClient::startListen);
+  connect(interruptBtn, &QPushButton::clicked, &client_, &RosbridgeClient::interrupt);
+  connect(interrupt2, &QPushButton::clicked, &client_, &RosbridgeClient::interrupt);
   connect(sendBtn, &QPushButton::clicked, this, [this]() {
     const QString text = chatEdit_->text().trimmed();
     if (text.isEmpty()) return;
@@ -372,12 +491,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     chatEdit_->clear();
   });
   connect(chatEdit_, &QLineEdit::returnPressed, sendBtn, &QPushButton::click);
+  connect(motionSearch_, &QLineEdit::textChanged, this, [this](const QString &t) {
+    rebuildMotionGrid(t, motionGroup_);
+  });
   connect(&client_, &RosbridgeClient::logLine, this, &MainWindow::appendLog);
   connect(&client_, &RosbridgeClient::connectedChanged, this, [this](bool on) {
     if (!on && httpVideoTimer_->isActive()) {
       httpVideoTimer_->stop();
       client_.setCameraEnabled(false);
-      videoLabel_->setText(QStringLiteral("小栖\n画面已关闭"));
+      videoLabel_->setText(QStringLiteral("小栖\nAWAITING CAMERA FEED"));
       videoLabel_->setPixmap(QPixmap());
     }
     connected_ = on;
@@ -403,14 +525,196 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     }
   });
 
+  setPage(0);
   renderStatus(false);
 }
 
+void MainWindow::setPage(int index) {
+  stack_->setCurrentIndex(index);
+  for (auto it = navButtons_.begin(); it != navButtons_.end(); ++it) {
+    const bool on = it.key().toInt() == index;
+    it.value()->setProperty("active", on ? "true" : "false");
+    it.value()->setStyleSheet(on ? QStringLiteral(
+                                       "QPushButton { background:#1b2429; color:#f2f6f7; border:1px solid rgba(255,255,255,0.14);"
+                                       " border-radius:7px; padding:8px 12px; font-weight:600; }")
+                                 : QStringLiteral(
+                                       "QPushButton { background:transparent; color:#93a3a9; border:none; border-radius:7px;"
+                                       " padding:8px 12px; font-weight:600; }"
+                                       "QPushButton:hover { color:#f2f6f7; background: rgba(255,255,255,0.04); }"));
+  }
+}
+
+void MainWindow::rebuildMotionGrid(const QString &query, const QString &group) {
+  auto *grid = qobject_cast<QGridLayout *>(motionGridHost_->layout());
+  if (!grid) return;
+  while (QLayoutItem *item = grid->takeAt(0)) {
+    delete item->widget();
+    delete item;
+  }
+
+  QJsonArray actions;
+  for (const QString &path : {QStringLiteral(":/actions.json"), QStringLiteral("../shared/actions.json"),
+                              QStringLiteral("../../shared/actions.json")}) {
+    QFile f(path);
+    if (f.open(QIODevice::ReadOnly)) {
+      actions = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("actions")).toArray();
+      if (!actions.isEmpty()) break;
+    }
+  }
+
+  int i = 0;
+  const QString q = query.trimmed().toLower();
+  for (const QJsonValue &v : actions) {
+    const QJsonObject o = v.toObject();
+    const QString id = o.value(QStringLiteral("id")).toString();
+    const QString label = o.value(QStringLiteral("label")).toString(id);
+    const QString g = guessGroup(id);
+    if (group != QStringLiteral("全部") && g != group) continue;
+    if (!q.isEmpty() && !label.toLower().contains(q) && !id.toLower().contains(q)) continue;
+    const QJsonObject d = o.value(QStringLiteral("defaults")).toObject();
+    auto *btn = new QPushButton(QStringLiteral("%1\n%2").arg(label, id), motionGridHost_);
+    btn->setMinimumHeight(64);
+    btn->setStyleSheet(QStringLiteral(
+        "QPushButton { text-align:left; background:#1b2429; color:#f2f6f7; border:1px solid rgba(255,255,255,0.14);"
+        " border-radius:10px; padding:10px 12px; font-weight:600; }"
+        "QPushButton:hover { background: rgba(39,196,178,0.08); border:1px solid rgba(39,196,178,0.45); }"));
+    connect(btn, &QPushButton::clicked, this, [this, id, label, d]() { openActionDialog(id, label, d); });
+    grid->addWidget(btn, i / 4, i % 4);
+    ++i;
+  }
+}
+
+void MainWindow::openConnectDialog() {
+  QDialog dlg(this);
+  dlg.setWindowTitle(QStringLiteral("连接机器人"));
+  dlg.setStyleSheet(appStyle() + QStringLiteral("QDialog { background:#10161a; }"));
+  auto *lay = new QVBoxLayout(&dlg);
+  lay->addWidget(new QLabel(QStringLiteral("填写板上 rosbridge 地址（默认 :9090）"), &dlg));
+  auto *form = new QFormLayout();
+  auto *edit = new QLineEdit(urlEdit_->text(), &dlg);
+  form->addRow(QStringLiteral("WebSocket"), edit);
+  lay->addLayout(form);
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+  auto *disconnectBtn = box->addButton(QStringLiteral("断开"), QDialogButtonBox::ActionRole);
+  lay->addWidget(box);
+  connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  connect(disconnectBtn, &QPushButton::clicked, this, [this, &dlg]() {
+    client_.disconnectFromHost();
+    dlg.reject();
+  });
+  if (dlg.exec() == QDialog::Accepted) {
+    urlEdit_->setText(edit->text().trimmed());
+    const QUrl ws(urlEdit_->text());
+    client_.connectTo(ws);
+    mjpegEdit_->setText(QStringLiteral("http://%1:8081").arg(ws.host()));
+    QSettings settings(QStringLiteral("Xiaoqi"), QStringLiteral("Console"));
+    settings.setValue(QStringLiteral("ws"), urlEdit_->text());
+    settings.setValue(QStringLiteral("mjpeg"), mjpegEdit_->text());
+    setPage(1);
+  }
+}
+
+void MainWindow::openSettingsDialog() {
+  QDialog dlg(this);
+  dlg.setWindowTitle(QStringLiteral("设置"));
+  dlg.setStyleSheet(appStyle() + QStringLiteral("QDialog { background:#10161a; }"));
+  auto *lay = new QVBoxLayout(&dlg);
+  auto *form = new QFormLayout();
+  auto *mjpeg = new QLineEdit(mjpegEdit_->text(), &dlg);
+  auto *ws = new QLineEdit(urlEdit_->text(), &dlg);
+  form->addRow(QStringLiteral("MJPEG 基址"), mjpeg);
+  form->addRow(QStringLiteral("默认 rosbridge"), ws);
+  lay->addLayout(form);
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dlg);
+  lay->addWidget(box);
+  connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  if (dlg.exec() == QDialog::Accepted) {
+    mjpegEdit_->setText(mjpeg->text().trimmed());
+    urlEdit_->setText(ws->text().trimmed());
+    QSettings settings(QStringLiteral("Xiaoqi"), QStringLiteral("Console"));
+    settings.setValue(QStringLiteral("ws"), urlEdit_->text());
+    settings.setValue(QStringLiteral("mjpeg"), mjpegEdit_->text());
+  }
+}
+
+void MainWindow::openEstopDialog() {
+  QDialog dlg(this);
+  dlg.setWindowTitle(QStringLiteral("紧急停止"));
+  dlg.setStyleSheet(appStyle() + QStringLiteral("QDialog { background:#10161a; }"));
+  auto *lay = new QVBoxLayout(&dlg);
+  lay->addWidget(new QLabel(QStringLiteral("将取消当前动作并回正姿。向右拖动滑块确认，或点立即急停。"), &dlg));
+  auto *slider = new QSlider(Qt::Horizontal, &dlg);
+  slider->setRange(0, 100);
+  slider->setValue(0);
+  lay->addWidget(slider);
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Cancel, &dlg);
+  auto *now = box->addButton(QStringLiteral("立即急停"), QDialogButtonBox::AcceptRole);
+  now->setStyleSheet(QStringLiteral(
+      "QPushButton { background:#ff4f6e; color:white; border:none; border-radius:7px; padding:8px 12px; font-weight:700; }"));
+  lay->addWidget(box);
+  connect(slider, &QSlider::valueChanged, this, [this, &dlg](int v) {
+    if (v >= 98) {
+      client_.callStop();
+      dlg.accept();
+    }
+  });
+  connect(now, &QPushButton::clicked, this, [this, &dlg]() {
+    client_.callStop();
+    dlg.accept();
+  });
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  dlg.exec();
+}
+
+void MainWindow::openActionDialog(const QString &id, const QString &label, const QJsonObject &defaults) {
+  QDialog dlg(this);
+  dlg.setWindowTitle(QStringLiteral("执行动作"));
+  dlg.setStyleSheet(appStyle() + QStringLiteral("QDialog { background:#10161a; }"));
+  auto *lay = new QVBoxLayout(&dlg);
+  lay->addWidget(new QLabel(QStringLiteral("确认下发「%1」到 /xiaoqi/perform_motion").arg(label), &dlg));
+  lay->addWidget(new QLabel(QStringLiteral("ID: %1").arg(id), &dlg));
+  lay->addWidget(new QLabel(
+      QStringLiteral("steps=%1 speed=%2 dir=%3")
+          .arg(defaults.value(QStringLiteral("steps")).toInt(3))
+          .arg(defaults.value(QStringLiteral("speed")).toInt(700))
+          .arg(defaults.value(QStringLiteral("direction")).toInt(1)),
+      &dlg));
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+  lay->addWidget(box);
+  connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  if (dlg.exec() == QDialog::Accepted) {
+    client_.sendPerformMotion(
+        id,
+        defaults.value(QStringLiteral("steps")).toInt(3),
+        defaults.value(QStringLiteral("speed")).toInt(700),
+        defaults.value(QStringLiteral("direction")).toInt(1),
+        defaults.value(QStringLiteral("amount")).toInt(30),
+        defaults.value(QStringLiteral("arm_swing")).toInt(50));
+  }
+}
+
 void MainWindow::renderStatus(bool connected) {
-  liveTag_->setText(connected ? QStringLiteral("●  在线陪伴中") : QStringLiteral("●  尚未连接"));
-  liveTag_->setStyleSheet(connected
-                              ? QStringLiteral("background: rgba(20,184,166,0.18); color:#095456; border-radius:14px; padding:4px 12px; font-size:11px; font-weight:600;")
-                              : QStringLiteral("background: rgba(13,115,119,0.12); color:#095456; border-radius:14px; padding:4px 12px; font-size:11px; font-weight:600;"));
+  liveTag_->setText(connected ? QStringLiteral("●  ONLINE") : QStringLiteral("●  OFFLINE"));
+  liveTag_->setStyleSheet(connected ? QStringLiteral(
+                                          "background: rgba(69,213,154,0.08); color:#45d59a;"
+                                          " border:1px solid rgba(69,213,154,0.35); border-radius:7px;"
+                                          " padding:6px 10px; font-family:'Cascadia Mono','Consolas',monospace;"
+                                          " font-size:11px; letter-spacing:1px;")
+                                    : QStringLiteral(
+                                          "background:#0d1215; color:#93a3a9;"
+                                          " border:1px solid rgba(255,255,255,0.14); border-radius:7px;"
+                                          " padding:6px 10px; font-family:'Cascadia Mono','Consolas',monospace;"
+                                          " font-size:11px; letter-spacing:1px;"));
+  homeLink_->setText(connected ? QStringLiteral("已连接") : QStringLiteral("未连接"));
+  homeMotion_->setText(motion_);
+  homeDialog_->setText(dialog_);
+  hudDialog_->setText(dialog_);
+  hudMotion_->setText(motion_);
+  hudEmotion_->setText(emotion_);
+  hudCamera_->setText(camera_);
   stDialog_->setText(dialog_);
   stMotion_->setText(motion_);
   stEmotion_->setText(emotion_);
@@ -420,6 +724,7 @@ void MainWindow::renderStatus(bool connected) {
 QString MainWindow::cameraHttpBase() const {
   QString base = mjpegEdit_->text().trimmed();
   while (base.endsWith('/')) base.chop(1);
+  if (base.endsWith(QLatin1String("/stream.mjpg"))) base.chop(12);
   return base;
 }
 
@@ -429,7 +734,7 @@ void MainWindow::refreshVideoFromHttp() {
   connect(reply, &QNetworkReply::finished, this, [this, reply]() {
     reply->deleteLater();
     if (reply->error() != QNetworkReply::NoError) {
-      videoLabel_->setText(QStringLiteral("视频拉取失败: %1\n若是 1g 档请改 mem_profile:=full").arg(reply->errorString()));
+      videoLabel_->setText(QStringLiteral("视频拉取失败: %1").arg(reply->errorString()));
       return;
     }
     const QByteArray bytes = reply->readAll();
@@ -442,45 +747,3 @@ void MainWindow::refreshVideoFromHttp() {
 }
 
 void MainWindow::appendLog(const QString &line) { logView_->appendPlainText(line); }
-
-void MainWindow::buildActionButtons(QGridLayout *grid) {
-  QJsonArray actions;
-  const QStringList candidates = {
-      QStringLiteral(":/actions.json"),
-      QStringLiteral("../shared/actions.json"),
-      QStringLiteral("../../shared/actions.json"),
-      QStringLiteral("actions.json"),
-  };
-  for (const QString &path : candidates) {
-    QFile f(path);
-    if (f.open(QIODevice::ReadOnly)) {
-      actions = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("actions")).toArray();
-      if (!actions.isEmpty()) break;
-    }
-  }
-
-  int i = 0;
-  for (const QJsonValue &v : actions) {
-    const QJsonObject o = v.toObject();
-    const QString id = o.value(QStringLiteral("id")).toString();
-    const QString label = o.value(QStringLiteral("label")).toString(id);
-    const QJsonObject d = o.value(QStringLiteral("defaults")).toObject();
-    auto *btn = new QPushButton(label, this);
-    btn->setToolTip(id);
-    btn->setProperty("class", "actionBtn");
-    btn->setStyleSheet(QStringLiteral(
-        "QPushButton { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #1d3430, stop:1 #152824); color:white; border:none; border-radius:12px; padding:14px 8px; font-weight:600; }"
-        "QPushButton:hover { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #274740, stop:1 #1a322d); }"));
-    connect(btn, &QPushButton::clicked, this, [this, id, d]() {
-      client_.sendPerformMotion(
-          id,
-          d.value(QStringLiteral("steps")).toInt(3),
-          d.value(QStringLiteral("speed")).toInt(700),
-          d.value(QStringLiteral("direction")).toInt(1),
-          d.value(QStringLiteral("amount")).toInt(30),
-          d.value(QStringLiteral("arm_swing")).toInt(50));
-    });
-    grid->addWidget(btn, i / 4, i % 4);
-    ++i;
-  }
-}

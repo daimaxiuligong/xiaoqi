@@ -35,7 +35,7 @@
 - 云端 ASR/TTS 依赖兼容 OpenAI 协议的服务；不同厂商字段可能需改适配器。
 - Zero 3W 上需自行确认 PWM/音频/摄像头设备树与电源。
 - 视频默认不做板端目标检测；多模态「看图回答」可后续接 snapshot。
-- Qt 需本机安装 Qt6 才能编译。
+- Qt 需本机安装 Qt6（Core/Gui/Widgets/Network）才能编译；不要求 WebSockets 组件。用 Creator 请打开 `clients/qt/`，不要打开仓库根。
 - rosbridge / MJPEG 无 TLS/鉴权，仅限家庭局域网。
 
 ## 不包含

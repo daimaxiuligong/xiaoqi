@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "mingw-qt6",
+      "displayName": "MinGW + Qt6 (本机常见路径)",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "D:/software/qt6/6.12.1/mingw_64",
+        "CMAKE_C_COMPILER": "D:/software/qt6/Tools/mingw1510_64/bin/gcc.exe",
+        "CMAKE_CXX_COMPILER": "D:/software/qt6/Tools/mingw1510_64/bin/g++.exe"
+      }
+    },
+    {
+      "name": "default",
+      "displayName": "默认（由 Qt Creator Kit 提供 Qt 路径）",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "mingw-qt6",
+      "configurePreset": "mingw-qt6"
+    },
+    {
+      "name": "default",
+      "configurePreset": "default"
+    }
+  ]
+}
