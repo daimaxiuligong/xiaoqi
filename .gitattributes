@@ -1,0 +1,5 @@
+# Shell / systemd for Linux must stay LF (CRLF breaks shebang: bash\r)
+*.sh text eol=lf
+*.bash text eol=lf
+*.service text eol=lf
+scripts/*.env.example text eol=lf

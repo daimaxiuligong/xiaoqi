@@ -12,7 +12,6 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 
 
 def _as_bool(raw: str, *, auto_when: bool) -> bool:
@@ -22,6 +21,20 @@ def _as_bool(raw: str, *, auto_when: bool) -> bool:
     if text in ("false", "0", "no"):
         return False
     return auto_when
+
+
+def _as_int(raw: str, default: int) -> int:
+    text = (raw or "").strip()
+    if not text:
+        return default
+    return int(text)
+
+
+def _as_float(raw: str, default: float) -> float:
+    text = (raw or "").strip()
+    if not text:
+        return default
+    return float(text)
 
 
 def _launch_setup(context, *args, **kwargs):
@@ -43,6 +56,8 @@ def _launch_setup(context, *args, **kwargs):
     adapter_mode = cfg("adapter_mode") or "stub"
     use_keyword = _as_bool(cfg("use_keyword_wake"), auto_when=adapter_mode == "local_voice")
 
+    # OpaqueFunction 里已是普通 str，必须转成 Python bool/int/float 再传参
+    # （ParameterValue("false", value_type=bool) 会报 not an instance of bool）
     nodes = [
         Node(
             package="xiaoqi_motion",
@@ -52,7 +67,7 @@ def _launch_setup(context, *args, **kwargs):
             parameters=[
                 {
                     "backend": cfg("backend") or "stub",
-                    "has_hands": ParameterValue(cfg("has_hands"), value_type=bool),
+                    "has_hands": _as_bool(cfg("has_hands"), auto_when=False),
                 }
             ],
         )
@@ -68,15 +83,15 @@ def _launch_setup(context, *args, **kwargs):
                 parameters=[
                     {
                         "adapter_mode": adapter_mode,
-                        "auto_demo": ParameterValue(cfg("auto_demo"), value_type=bool),
-                        "button_gpio": ParameterValue(cfg("button_gpio"), value_type=int),
+                        "auto_demo": _as_bool(cfg("auto_demo"), auto_when=False),
+                        "button_gpio": _as_int(cfg("button_gpio"), -1),
                         "use_keyword_wake": use_keyword,
                         "kws_model_dir": cfg("kws_model_dir"),
                         "asr_model_dir": cfg("asr_model_dir"),
                         "tts_model_path": cfg("tts_model_path"),
                         "kws_keywords_file": cfg("kws_keywords_file"),
-                        "kws_score_threshold": ParameterValue(cfg("kws_score_threshold"), value_type=float),
-                        "kws_cooldown_ms": ParameterValue(cfg("kws_cooldown_ms"), value_type=int),
+                        "kws_score_threshold": _as_float(cfg("kws_score_threshold"), 1.5),
+                        "kws_cooldown_ms": _as_int(cfg("kws_cooldown_ms"), 1500),
                     }
                 ],
             )
@@ -93,12 +108,12 @@ def _launch_setup(context, *args, **kwargs):
                     {
                         "backend": cfg("camera_backend") or "v4l2_mjpeg",
                         "device": cfg("camera_device") or "0",
-                        "width": ParameterValue(cfg("camera_width"), value_type=int),
-                        "height": ParameterValue(cfg("camera_height"), value_type=int),
-                        "fps": ParameterValue(cfg("camera_fps"), value_type=float),
+                        "width": _as_int(cfg("camera_width"), 320),
+                        "height": _as_int(cfg("camera_height"), 240),
+                        "fps": _as_float(cfg("camera_fps"), 8.0),
                         "enabled": False,
                         "publish_ros_image": False,
-                        "mjpeg_http_port": ParameterValue(cfg("mjpeg_http_port"), value_type=int),
+                        "mjpeg_http_port": _as_int(cfg("mjpeg_http_port"), 8081),
                     }
                 ],
             )
@@ -111,7 +126,7 @@ def _launch_setup(context, *args, **kwargs):
                 executable="rosbridge_websocket",
                 name="rosbridge_websocket",
                 output="screen",
-                parameters=[{"port": ParameterValue(cfg("bridge_port"), value_type=int)}],
+                parameters=[{"port": _as_int(cfg("bridge_port"), 9090)}],
             )
         )
     return nodes

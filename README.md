@@ -37,12 +37,12 @@ py -3 scripts/smoke.py
 ## 板端快速启动
 
 ```bash
-sudo ./scripts/install_board_deps.sh
+sudo ./scripts/install_board_deps.sh   # 自动加 ROS 源，并装 ros/colcon/编译工具（22.04→Humble / 24.04→Jazzy；装过可跳过）
 
 cd robot
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install
-source install/setup.bash
+source /opt/ros/humble/setup.bash   # 加载系统 ROS 2（24.04 则改为 jazzy）
+colcon build --symlink-install     # 编译本仓库 robot 包（由上一步安装 colcon；代码未改可跳过）
+source install/setup.bash          # 加载刚编好的本仓库包（新开终端都要再 source）
 
 # 无硬件联调客户端（旧名 full 仍可用）
 ros2 launch xiaoqi_bringup xiaoqi.launch.py mem_profile:=companion backend:=stub adapter_mode:=stub
